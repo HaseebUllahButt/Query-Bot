@@ -1,424 +1,73 @@
-# Query-Bot 🤖
+# Query-Bot
 
-> An intelligent platform for generating and executing database queries through AI, powered by LLMs and natural language processing.
+Ask a question about a SQL schema and review the query Gemini suggests. Save a history for each schema. Optionally run a reviewed query against a local MySQL test database.
 
-## Overview
+## Example
 
-Query-Bot is a full-stack application that bridges the gap between natural language and database queries. Users can describe what data they need in plain English, and the AI system intelligently generates the corresponding SQL queries, executes them, and returns results—all with a user-friendly interface.
+Save this table definition as `orders.sql` and upload it in **Schemas**.
 
-**Perfect for:**
-- Data analysts without SQL expertise
-- Rapid data exploration and reporting
-- Learning SQL through AI-assisted examples
-- Organizations reducing query-writing overhead
-
----
-
-## 🏗️ Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Frontend (Next.js/React)                 │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐           │
-│  │   Auth UI    │  │ Query Builder│  │ Schema Mgmt  │           │
-│  └──────────────┘  └──────────────┘  └──────────────┘           │
-└────────────────────────────┬────────────────────────────────────┘
-                             │ HTTP/REST
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                    Backend API (Express.js/TypeScript)          │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐           │
-│  │ Auth Routes  │  │ Query Routes │  │ Schema Routes│           │
-│  └──────────────┘  └──────────────┘  └──────────────┘           │
-│                             │                                    │
-│  ┌──────────────────────────▼──────────────────────┐             │
-│  │        LLM Service (Query Generation)           │             │
-│  │  - Claude/OpenAI Integration                    │             │
-│  │  - Query validation & optimization              │             │
-│  └──────────────────────────┬──────────────────────┘             │
-│                             │                                    │
-│  ┌──────────────────────────▼──────────────────────┐             │
-│  │      Driver API (Python Executor)               │             │
-│  │  - Query execution                              │             │
-│  │  - Result processing                            │             │
-│  └──────────────────────────┬──────────────────────┘             │
-└────────────────────────────┬────────────────────────────────────┘
-                             │ Database Protocol
-                             ▼
-                    ┌─────────────────┐
-                    │  PostgreSQL/SQL │
-                    │    Database     │
-                    └─────────────────┘
+```sql
+CREATE TABLE orders (
+  id INT PRIMARY KEY,
+  city VARCHAR(80),
+  total DECIMAL(10, 2)
+);
 ```
 
-### Component Breakdown
+Select the schema and ask **“How much did customers spend in each city?”** A matching query would be:
 
-| Layer | Technology | Responsibility |
-|-------|-----------|-----------------|
-| **Frontend** | Next.js 14, React, TypeScript | User interface, auth, query building |
-| **Backend API** | Express.js, TypeScript, Node.js | REST API, business logic, authentication |
-| **LLM Service** | Claude/OpenAI API | Natural language → SQL translation |
-| **Query Driver** | Python FastAPI | Query execution, result formatting |
-| **Database** | PostgreSQL | Data storage, query execution |
-| **Database** | MongoDB | User sessions, query history |
-
----
-
-## 🛠️ Tech Stack
-
-### Backend
-- **Runtime:** Node.js + TypeScript
-- **Framework:** Express.js
-- **Database:** PostgreSQL (data), MongoDB (metadata)
-- **Authentication:** JWT-based
-- **LLM Integration:** Claude/OpenAI API
-
-### Frontend
-- **Framework:** Next.js 14 (App Router)
-- **UI Library:** React 18
-- **Language:** TypeScript
-- **Styling:** CSS Modules / Tailwind CSS
-- **HTTP Client:** Axios
-
-### Query Execution
-- **Language:** Python 3.x
-- **Framework:** FastAPI 
-- **Database Drivers:** psycopg2 (PostgreSQL)
-
----
-
-## 📋 Features
-
-✅ **Natural Language Query Generation**
-- Describe your data needs in plain English
-- AI intelligently converts to SQL
-
-✅ **Query Execution & Results**
-- Execute generated queries directly
-- View formatted results in the UI
-
-✅ **Schema Management**
-- Upload database schemas
-- Schema-aware query generation
-- Query history & analytics
-
-✅ **User Authentication**
-- Secure login/signup
-- Session management
-- API key support
-
-✅ **Query History**
-- Track all executed queries
-- Re-run previous queries
-- Query performance insights
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- **Node.js** v18+ and npm/yarn
-- **Python** 3.8+
-- **PostgreSQL** 12+ (or configured remote instance)
-- **MongoDB** 4.4+ (for session storage)
-- **OpenAI/Claude API Key** (for LLM service)
-
-### Installation
-
-#### 1. Clone Repository
-```bash
-git clone https://github.com/HaseebUllahButt/Query-Bot.git
-cd QueryBot
+```sql
+SELECT city, SUM(total) AS total_spent
+FROM orders
+GROUP BY city
+ORDER BY total_spent DESC;
 ```
 
-#### 2. Backend Setup
+Uploading a schema describes the tables. It does not create them in MySQL. You can review SQL without connecting the driver.
 
-```bash
+## Run locally
+
+Use Node.js, npm and a local MongoDB instance. The backend defaults to `mongodb://localhost:27017/querybot`. Set `MONGODB_URI` in the server environment to change it.
+
+**Before starting**, configure [the Gemini service](Backend-API/services/llmService.ts) to read your own key from a server environment variable. It currently uses a literal value. Check that your account supports the selected model. Use sample schemas because the service sends the schema and question to Gemini and logs query details.
+
+Start each app in its own terminal from the repository root.
+
+```sh
 cd Backend-API
-
-# Install dependencies
-npm install
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your database credentials and API keys
-
-# Initialize database
-npm run db:setup
-
-# Start backend server
-npm start
-# Server runs on http://localhost:5000
-```
-
-#### 3. Frontend Setup
-
-```bash
-cd ../Frontend-Web
-
-# Install dependencies
-npm install
-
-# Configure environment
-cp .env.example .env.local
-# Edit with backend API URL
-
-# Start development server
+npm ci
 npm run dev
-# Access at http://localhost:3000
 ```
 
-#### 4. Query Driver Setup
+```sh
+cd Frontend-Web
+npm ci
+npm run dev
+```
 
-```bash
-cd ../Driver-API
+Open [localhost:3000](http://localhost:3000), sign up and try the example. The web app expects the Express API on port 5000.
 
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate
+<details>
+<summary>Optional MySQL driver</summary>
 
-# Install dependencies
-pip install -r requirements.txt
+Use a disposable database with a read-only user. Review each query first. The driver can commit changes if the account permits writes.
 
-# Configure environment
-cp .env.example .env
+Install Python with Tkinter and start MySQL. Run the desktop driver in a third terminal.
 
-# Start driver server
+```sh
+cd Driver-API
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 python main.py
-# Runs on http://localhost:8000
 ```
 
----
+Connect from the query screen with the local MySQL user, password and server port. The driver listens at `ws://localhost:7878`. Use a database-qualified table name if no database is selected. Close the driver when finished.
 
-## 🔐 Environment Variables
+</details>
 
-### Backend API (`.env`)
+## Code
 
-```bash
-# Server
-NODE_ENV=development
-PORT=5000
+[Web app](Frontend-Web) · [API routes](Backend-API/routes) · [Schema parser](Backend-API/utils/schemaParser.ts) · [MySQL driver](Driver-API/main.py)
 
-# Database - PostgreSQL
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=querybot
-DB_USER=postgres
-DB_PASSWORD=your_password
-
-# Database - MongoDB (Sessions)
-MONGODB_URI=mongodb://localhost:27017/querybot
-
-# JWT Authentication
-JWT_SECRET=your_jwt_secret_key_here
-
-# LLM Service
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4
-# OR
-CLAUDE_API_KEY=sk-ant-...
-CLAUDE_MODEL=claude-3-sonnet-20240229
-
-# Driver API
-DRIVER_API_URL=http://localhost:8000
-
-# CORS
-FRONTEND_URL=http://localhost:3000
-```
-
-### Frontend (`.env.local`)
-
-```bash
-NEXT_PUBLIC_API_URL=http://localhost:5000
-NEXT_PUBLIC_APP_NAME=Query-Bot
-```
-
-### Driver API (`.env`)
-
-```bash
-DATABASE_URL=postgresql://user:password@localhost:5432/querybot
-PORT=8000
-LOG_LEVEL=info
-```
-
----
-
-## 📁 Project Structure
-
-```
-QueryBot/
-├── Backend-API/                  # Express.js backend
-│   ├── routes/                   # API endpoints (auth, query, schema)
-│   ├── services/                 # Business logic (LLM service)
-│   ├── middleware/               # Authentication, error handling
-│   ├── database/
-│   │   ├── models/               # Data models (User, Query, Schema, Session)
-│   │   ├── connection.ts         # DB initialization
-│   │   └── setup.ts              # Database migrations
-│   ├── types/                    # TypeScript interfaces
-│   └── utils/                    # Helpers (schema parser, constants)
-│
-├── Frontend-Web/                 # Next.js frontend
-│   ├── src/
-│   │   ├── app/                  # App Router pages
-│   │   ├── components/           # React components
-│   │   │   ├── auth/             # Login, signup
-│   │   │   ├── dashboard/        # Main UI
-│   │   │   ├── query/            # Query builder
-│   │   │   └── schemas/          # Schema management
-│   │   ├── lib/
-│   │   │   ├── api/              # API client
-│   │   │   └── context/          # React context (Auth, Schemas)
-│   │   └── types/                # TypeScript definitions
-│   └── public/                   # Static assets
-│
-└── Driver-API/                   # Python query executor
-    ├── main.py                   # FastAPI server
-    └── requirements.txt          # Python dependencies
-```
-
----
-
-## 📚 API Documentation
-
-### Authentication Endpoints
-
-**POST** `/api/auth/signup`
-```json
-{
-  "email": "user@example.com",
-  "password": "secure_password",
-  "fullName": "John Doe"
-}
-```
-
-**POST** `/api/auth/login`
-```json
-{
-  "email": "user@example.com",
-  "password": "secure_password"
-}
-```
-
-### Query Endpoints
-
-**POST** `/api/query/generate`
-- Generate SQL from natural language
-- Requires: `prompt` (string), `schemaId` (string)
-- Returns: Generated SQL query
-
-**POST** `/api/query/execute`
-- Execute a query and get results
-- Requires: `query` (string), `schemaId` (string)
-- Returns: Query results
-
-**GET** `/api/query/history`
-- Fetch user's query history
-- Returns: Array of previous queries
-
-### Schema Endpoints
-
-**POST** `/api/schema/upload`
-- Upload database schema
-- Requires: file upload (SQL or JSON)
-
-**GET** `/api/schema/list`
-- List all user schemas
-
-**GET** `/api/schema/:id`
-- Get specific schema details
-
----
-
-## 🔄 Data Flow Example
-
-1. **User Input** → Types "Show me all users created in the last month"
-2. **Frontend** → Sends to `/api/query/generate` with schema context
-3. **Backend** → Passes to LLM Service with schema information
-4. **LLM Service** → Generates optimized SQL query
-5. **Backend** → Validates query, sends to Driver API
-6. **Driver** → Executes query against PostgreSQL
-7. **Results** → Returned to frontend and displayed to user
-
----
-
-## 🧪 Testing
-
-```bash
-# Backend tests
-cd Backend-API
-npm run test
-
-# Frontend tests
-cd ../Frontend-Web
-npm run test
-```
-
----
-
-## 🐛 Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| **Port already in use** | Change `PORT` in .env or kill existing process |
-| **Database connection failed** | Verify DB credentials and ensure server is running |
-| **LLM API errors** | Check API key validity and quota limits |
-| **CORS errors** | Verify `FRONTEND_URL` matches your frontend origin |
-| **Schema parsing errors** | Ensure uploaded schema is valid SQL/JSON |
-
----
-
-## 🚀 Deployment
-
-### Using Docker
-
-```bash
-# Build images
-docker-compose build
-
-# Start services
-docker-compose up
-```
-
-### Cloud Deployment
-
-Deployable to: Vercel (frontend), Render/Railway (backend), AWS Lambda (driver)
-
----
-
-## 📝 Future Enhancements
-
-- [ ] Support for multiple database types (MySQL, SQLite, MongoDB)
-- [ ] Query optimization recommendations
-- [ ] Advanced analytics & query performance tracking
-- [ ] Team collaboration features
-- [ ] Query scheduling & automation
-- [ ] Advanced security (encryption, audit logs)
-
----
-
-## 📄 License
-
-MIT License - See LICENSE file for details
-
----
-
-## 👥 Contributing
-
-Contributions welcome! Please:
-1. Fork the repository
-2. Create a feature branch
-3. Commit changes with clear messages
-4. Submit a pull request
-
----
-
-## 📧 Support
-
-For issues or questions:
-- Open an GitHub issue
-
----
-
-**Made with ❤️ for making data accessible to everyone**
+Contributions are welcome through issues and pull requests. The original project README lists the MIT license.
